@@ -1,0 +1,48 @@
+name: Deploy to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build site from archive
+        run: |
+          set -e
+          command -v 7z >/dev/null || sudo apt-get install -y p7zip-full
+          7z x -y ./*.7z -otmp >/dev/null
+          src=$(dirname "$(find tmp -name index.html -not -path '*/go/*' | head -1)")
+          mkdir -p _site && cp -r "$src"/. _site/ && touch _site/.nojekyll
+          python3 - _site <<'PY'
+          import re,sys,glob
+          d=sys.argv[1]; U='https://takabet-login.github.io/takabet-login/'
+          p=d+'/index.html'; s=open(p,encoding='utf-8').read()
+          s=re.sub(r'(<link rel="canonical" href=")[^"]*',r'\g<1>'+U,s)
+          s=re.sub(r'(<meta property="og:url" content=")[^"]*',r'\g<1>'+U,s)
+          s=re.sub(r'(?<=[\s"\',(])/(wp-content|wp-includes)/',r'\1/',s)
+          s=s.replace('href="/go/"','href="go/"').replace('href="/"','href="./"').replace('href="/takabet-login/"','href="./"')
+          s=s.replace('<meta property="og:image" content="wp-content/','<meta property="og:image" content="'+U+'wp-content/')
+          open(p,'w',encoding='utf-8').write(s)
+          for c in glob.glob(d+'/wp-content/cache/autoptimize/css/*.css'):
+              t=open(c,encoding='utf-8').read().replace('url(/wp-content/','url(../../../')
+              open(c,'w',encoding='utf-8').write(t)
+          PY
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
