@@ -34,6 +34,7 @@ jobs:
           s=re.sub(r'(?<=[\s"\',(])/(wp-content|wp-includes)/',r'\1/',s)
           s=s.replace('href="/go/"','href="go/"').replace('href="/"','href="./"').replace('href="/takabet-login/"','href="./"')
           s=s.replace('<meta property="og:image" content="wp-content/','<meta property="og:image" content="'+U+'wp-content/')
+          s=s.replace('<head>','<head><meta name="google-site-verification" content="1QlP7W-pZNBfFjm-0xY5yTtyfHJj7esa_fZ4DdJztaU">',1)
           open(p,'w',encoding='utf-8').write(s)
           for c in glob.glob(d+'/wp-content/cache/autoptimize/css/*.css'):
               t=open(c,encoding='utf-8').read().replace('url(/wp-content/','url(../../../')
